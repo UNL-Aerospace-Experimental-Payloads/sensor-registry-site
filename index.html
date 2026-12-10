@@ -138,7 +138,7 @@
       <button data-mission="hab" aria-pressed="false">HAB</button>
       <button data-mission="rocket" aria-pressed="false">Sounding rocket</button>
     </div>
-    <label class="toggle"><input type="checkbox" id="hideFails"> Hide parts that don't fit</label>
+    <label class="toggle"><input type="checkbox" id="hideFails"> Hide parts not rated for the mission</label>
     <input class="search" id="search" type="search" placeholder="Search parts…" aria-label="Search parts">
   </header>
 
@@ -291,12 +291,13 @@
     const ev = evaluate(p);
     let fit = '', fitCallout = '';
     if (ev) {
-      const mName = REG.missions[state.mission].name;
-      if (ev.status === 'pass') fit = `<span class="badge ok">Fits ${esc(mName)}</span>`;
+      const mName = REG.missions[state.mission].short || REG.missions[state.mission].name;
+      if (ev.status === 'pass') fit = `<span class="badge ok" title="Every limit for this mission is inside the datasheet rating">Rated for ${esc(mName)}</span>`;
       else if (ev.status === 'fail') {
-        fit = `<span class="badge bad">Out of spec for ${esc(mName)}</span>`;
+        fit = `<span class="badge bad" title="At least one mission limit is outside the datasheet rating">Not rated for ${esc(mName)}</span>`;
         fitCallout = `<div class="callout bad">${ev.fail.map(f => `${esc(f.why)}: needs ${esc(REG.spec_labels[f.spec]?.label || f.spec)} ${esc(f.op)} ${f.value.toLocaleString()} ${esc(REG.spec_labels[f.spec]?.unit || '')}, part is ${f.actual.toLocaleString()} ${esc(REG.spec_labels[f.spec]?.unit || '')}`).join('<br>')}</div>`;
-      } else if (ev.status === 'unknown') fit = `<span class="badge warn">Unverified for ${esc(mName)}</span>`;
+      } else if (ev.status === 'na') fit = `<span class="badge muted" title="sensors.json has no limit for this mission that applies to this part">No ${esc(mName)} limits apply</span>`;
+      else if (ev.status === 'unknown') fit = `<span class="badge warn" title="A spec this mission checks hasn't been entered in sensors.json">Specs missing for ${esc(mName)}</span>`;
     }
     const status = p.status === 'nrnd' ? '<span class="badge bad">NRND</span>' : p.status === 'eol' ? '<span class="badge bad">EOL</span>' : '';
     const specs = Object.entries(p.specs || {}).map(([k, v]) => {
@@ -367,7 +368,7 @@
       ${row('Interfaces', p => esc((p.interfaces || []).join(', ')))}
       ${row('Supply', p => p.supply_v ? esc(p.supply_v.join('–') + ' V') : '–')}
       ${keys.map(k => row(`${REG.spec_labels[k]?.label || k}${REG.spec_labels[k]?.unit ? ' (' + REG.spec_labels[k].unit + ')' : ''}`, p => p.specs?.[k] ?? '–')).join('')}
-      ${state.mission ? row(`Fit: ${REG.missions[state.mission].name}`, p => ({ pass: '✔ fits', fail: '✘ out of spec', unknown: '? unverified', na: '–' })[evaluate(p).status]) : ''}
+      ${state.mission ? row(`Rated for ${REG.missions[state.mission].short || REG.missions[state.mission].name}`, p => ({ pass: '✔ yes', fail: '✘ no', unknown: '? specs missing', na: 'no limits' })[evaluate(p).status]) : ''}
       ${row('Kernel driver', p => (DRV.drivers?.[p.id] || []).length ? '✔' : '–')}
     </table>`;
     $('#dlg').showModal();

@@ -54,7 +54,7 @@ Add an object to `parts` in `sensors.json`, then run `node tools/validate.mjs`.
 
 Every `specs` key needs a matching entry in `spec_labels` (label and unit).
 Only enter numbers you've checked against the datasheet. A missing spec
-shows as "Unverified" instead of a wrong pass or fail.
+shows as "Specs missing" instead of a wrong pass or fail.
 
 ## Mission limits
 
