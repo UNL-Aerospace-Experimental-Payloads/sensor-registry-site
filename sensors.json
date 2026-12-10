@@ -1084,7 +1084,10 @@
         "868/915 MHz",
         "RadioHead / RadioLib"
       ],
-      "status": "active"
+      "status": "active",
+      "kernel_names": [
+        "sx1276"
+      ]
     },
     {
       "id": "sx1262",

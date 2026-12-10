@@ -74,12 +74,24 @@ are placeholders.** Replace them with values from the vehicle's user guide.
 
 ## Kernel driver links
 
-Tag the driver source in flight_kernel with the registry id:
+Drivers are found automatically when they follow flight_kernel's naming:
+`hwm/hwm_<name>.h` and `.cpp`, where `<name>` is the part's `id`. When the kernel
+names a driver after a different chip than the registry entry (the RFM95W module
+uses `hwm_sx1276`), list that name in the part's `kernel_names`:
+
+```json
+{ "id": "rfm95w", "kernel_names": ["sx1276"], ... }
+```
+
+For a driver that doesn't follow the naming, tag its source with the registry id:
 
 ```cpp
 // @axp-sensor ms5611
 // @axp-sensor bmp390, bmp388      (one file can cover several parts)
 ```
+
+The scan prints a note for any `hwm_*` driver that matches no part, so new
+drivers don't go unnoticed.
 
 `deploy.yml` checks out flight_kernel's `main`, runs `tools/scan-drivers.mjs`,
 and publishes the result as `drivers.json` with the site. Links are pinned to

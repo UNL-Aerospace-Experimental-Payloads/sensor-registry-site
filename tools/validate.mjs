@@ -40,6 +40,7 @@ for (const p of reg.parts || []) {
   if (p.image && !/^https?:/.test(p.image) && !existsSync(p.image)) errors.push(`${at}: image "${p.image}" not found`);
   const sentences = (p.summary || '').split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean).length;
   if (sentences !== 2) warn.push(`${at}: summary has ${sentences} sentence(s), aim for 2`);
+  if (p.kernel_names && !(Array.isArray(p.kernel_names) && p.kernel_names.every(n => /^[a-z0-9_]+$/i.test(n)))) errors.push(`${at}: kernel_names must be a list of hwm_<name> stems`);
   for (const r of p.replaced_by || []) if (!(reg.parts || []).some(q => q.id === r.id)) errors.push(`${at}: replaced_by "${r.id}" is not a part id`);
   if (!['active', 'eol', undefined].includes(p.status)) errors.push(`${at}: status must be active or eol (eol also covers not-recommended-for-new-designs)`);
 }
