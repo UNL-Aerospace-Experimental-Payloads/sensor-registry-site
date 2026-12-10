@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AXP Sensor Picker</title>
 <meta name="claude:search" content="A sensor selection catalog for a student high-altitude balloon and sounding rocket team. Pick a category such as barometers, IMUs or GPS in the left sidebar to browse parts with datasheet and breakout links and a short note on when to choose each one. A mission toggle flags parts whose rated specs don't cover a balloon or rocket flight. Also a parts registry, component chooser or hardware selection guide.">
+<link rel="preload" href="fonts/orbitron-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="img/axp-logo.png">
 <style>
+  @font-face { font-family: "Orbitron"; font-weight: 600; font-display: swap; src: url("fonts/orbitron-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Orbitron"; font-weight: 800; font-display: swap; src: url("fonts/orbitron-latin-800-normal.woff2") format("woff2"); }
   :root {
     --bg: #0e1116; --panel: #151a21; --panel-2: #1b222b; --line: #262f3a;
     --text: #e6eaf0; --muted: #8b96a5; --accent: #f2a93b; --accent-ink: #1a1206;
@@ -37,8 +41,14 @@
     grid-column: 1 / -1; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
     padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel);
   }
-  .brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
-  .brand b { font-size: 16px; letter-spacing: .02em; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+  .brand img { width: 48px; height: 48px; flex: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.25)); }
+  .wordmark {
+    margin: 0; font: 600 21px/1 "Orbitron", var(--sans); letter-spacing: .08em; text-transform: uppercase;
+    background: linear-gradient(90deg, var(--text) 0%, var(--muted) 160%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .wordmark .axp { font-weight: 800; color: #d00000; -webkit-text-fill-color: #d00000; text-shadow: 0 0 14px rgba(208,0,0,.35); }
+  @media (max-width: 520px) { .wordmark { font-size: 16px; } .brand img { width: 36px; height: 36px; } }
 
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .seg button { background: transparent; border: 0; padding: 6px 12px; cursor: pointer; color: var(--muted); }
@@ -152,7 +162,7 @@
 <body>
 <div class="app">
   <header>
-    <div class="brand"><b>AXP Sensor Picker</b></div>
+    <div class="brand"><img src="img/axp-logo.png" alt="AXP Aerospace logo" width="48" height="48"><h1 class="wordmark"><span class="axp">AXP</span> Sensor Picker</h1></div>
     <div class="seg" role="group" aria-label="Mission">
       <button data-mission="" aria-pressed="true">Any mission</button>
       <button data-mission="hab" aria-pressed="false">HAB</button>

@@ -66,7 +66,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html sensors.json drivers.json _site/
-          cp -r img _site/
+          cp -r img fonts _site/
 
       - uses: actions/upload-pages-artifact@v3
         with:

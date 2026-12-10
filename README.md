@@ -8,7 +8,8 @@ is `index.html` plus two JSON files, served by GitHub Pages.
 index.html          the whole app (HTML + CSS + JS, no build step)
 sensors.json        the registry: categories, mission limits, parts
 drivers.json        generated: which flight_kernel files implement which part
-img/                optional chip/board photos
+img/                AXP logo and optional chip/board photos
+fonts/              self-hosted Orbitron (SIL OFL) for the header
 tools/validate.mjs  checks sensors.json (runs in CI on every PR)
 tools/scan-drivers.mjs  builds drivers.json from a flight_kernel checkout
 .github/workflows/  deploy.yml (Pages + kernel scan), validate.yml (PRs)
