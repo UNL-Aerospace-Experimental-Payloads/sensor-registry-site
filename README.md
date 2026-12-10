@@ -48,7 +48,10 @@ Add an object to `parts` in `sensors.json`, then run `node tools/validate.mjs`.
   "status": "active",                 // "active" | "nrnd" | "eol"
   "status_note": "",                  // optional warning line
   "notes": "",                        // optional caution line
-  "axp_heritage": ""                  // optional: what AXP flew it on
+  "axp_heritage": "",                 // optional: what AXP flew it on
+  "replaced_by": [{ "id": "icm42688p", "note": "6-axis, lowest noise" }]
+                                      // optional: manufacturer's recommended successor(s),
+                                      // each must be another part id in the registry
 }
 ```
 
@@ -84,7 +87,9 @@ here, nightly, and on demand. To update within minutes of a kernel push, copy
 `docs/kernel-notify.yml` into flight_kernel.
 
 Nothing has to be committed when the kernel changes. The committed
-`drivers.json` is only a fallback for local preview.
+`drivers.json` is only a fallback for local preview. Until a scan has run
+(`generated_at` is null), the page hides driver links entirely rather than
+claiming a part has no driver.
 
 ## One-time GitHub setup
 

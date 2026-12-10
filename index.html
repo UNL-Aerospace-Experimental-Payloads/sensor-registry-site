@@ -102,6 +102,12 @@
   .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
   .btn.disabled { color: var(--muted); pointer-events: none; border-style: dashed; background: transparent; }
   .actions label { margin-left: auto; color: var(--muted); font-size: 13px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .replace { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; margin-bottom: 10px; }
+  .replace .btn { border-color: var(--ok); }
+  .replace small { color: var(--muted); }
+  .card { transition: box-shadow .3s; }
+  .card.flash { box-shadow: 0 0 0 2px var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
   .empty { color: var(--muted); padding: 40px; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); }
 
   .tray {
@@ -168,7 +174,8 @@
     drop:    '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
     sat:     '<path d="M4 20l4-4"/><rect x="9" y="5" width="6" height="6" transform="rotate(45 12 8)"/><path d="M3 9a9 9 0 0 1 9-6M5 13a5 5 0 0 1 4-6"/>',
     antenna: '<path d="M12 9v12M8 21h8"/><path d="M8 5a6 6 0 0 0 0 8M16 5a6 6 0 0 1 0 8"/><circle cx="12" cy="9" r="1.5"/>',
-    bolt:    '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>'
+    bolt:    '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'
   };
   const OPS = { '<=': (a, b) => a <= b, '>=': (a, b) => a >= b, '<': (a, b) => a < b, '>': (a, b) => a > b, '==': (a, b) => a === b };
 
@@ -260,6 +267,7 @@
 
   // ---------- kernel driver links ----------
   function driverLinks(p) {
+    if (!DRV.generated_at) return '';
     const hits = DRV.drivers?.[p.id] || [];
     if (!hits.length) return `<span class="btn disabled" title="No source file in flight_kernel is tagged '${esc(REG.kernel.tag)} ${esc(p.id)}'">No kernel driver yet</span>`;
     const ref = DRV.commit || REG.kernel.branch;
@@ -267,6 +275,13 @@
       const url = `https://github.com/${REG.kernel.repo}/blob/${ref}/${h.path.split('/').map(encodeURIComponent).join('/')}#L${h.line}`;
       return `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(h.path)}">⚙ ${esc(h.path.split('/').pop())}</a>`;
     }).join('');
+  }
+
+  function replacements(p) {
+    const r = (p.replaced_by || []).map(x => ({ ...x, part: REG.parts.find(q => q.id === x.id) })).filter(x => x.part);
+    if (!r.length) return '';
+    return `<div class="replace"><b>Manufacturer-recommended replacement:</b>${r.map(x =>
+      `<button class="btn" data-goto="${esc(x.id)}">${esc(x.part.name)} →</button>${x.note ? `<small>${esc(x.note)}</small>` : ''}`).join('')}</div>`;
   }
 
   // ---------- render ----------
@@ -318,6 +333,7 @@
         <p class="summary">${esc(p.summary)}</p>
         ${fitCallout}
         ${p.status_note ? `<div class="callout">${esc(p.status_note)}</div>` : ''}
+        ${replacements(p)}
         ${p.notes ? `<div class="callout">${esc(p.notes)}</div>` : ''}
         ${p.axp_heritage ? `<div class="callout ok">AXP heritage: ${esc(p.axp_heritage)}</div>` : ''}
         <div class="chips">${chips}</div>
@@ -369,7 +385,7 @@
       ${row('Supply', p => p.supply_v ? esc(p.supply_v.join('–') + ' V') : '–')}
       ${keys.map(k => row(`${REG.spec_labels[k]?.label || k}${REG.spec_labels[k]?.unit ? ' (' + REG.spec_labels[k].unit + ')' : ''}`, p => p.specs?.[k] ?? '–')).join('')}
       ${state.mission ? row(`Rated for ${REG.missions[state.mission].short || REG.missions[state.mission].name}`, p => ({ pass: '✔ yes', fail: '✘ no', unknown: '? specs missing', na: 'no limits' })[evaluate(p).status]) : ''}
-      ${row('Kernel driver', p => (DRV.drivers?.[p.id] || []).length ? '✔' : '–')}
+      ${DRV.generated_at ? row('Kernel driver', p => (DRV.drivers?.[p.id] || []).length ? '✔' : '–') : ''}
     </table>`;
     $('#dlg').showModal();
   }
@@ -378,6 +394,16 @@
 
   // ---------- events ----------
   document.addEventListener('click', e => {
+    const g = e.target.closest('[data-goto]');
+    if (g) {
+      const t = REG.parts.find(p => p.id === g.dataset.goto);
+      if (!t) return;
+      state.cat = t.category; state.q = ''; $('#search').value = ''; render();
+      const el = document.getElementById('part-' + t.id);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el?.classList.add('flash'); setTimeout(() => el?.classList.remove('flash'), 1600);
+      return;
+    }
     const c = e.target.closest('[data-cat]');
     if (c) { state.cat = c.dataset.cat; state.q = ''; $('#search').value = ''; render(); $('#main').scrollTop = 0; return; }
     const m = e.target.closest('[data-mission]');

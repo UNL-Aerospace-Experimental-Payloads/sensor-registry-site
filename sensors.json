@@ -17,6 +17,11 @@
       "icon": "axes"
     },
     {
+      "id": "magnetometer",
+      "name": "Magnetometers",
+      "icon": "compass"
+    },
+    {
       "id": "thermocouple",
       "name": "Thermocouples",
       "icon": "thermo"
@@ -432,7 +437,21 @@
         "On-chip DMP"
       ],
       "status": "nrnd",
-      "status_note": "Not For New Designs (DigiKey/TDK): the AK09916 magnetometer die is being discontinued. TDK's suggested path is the ICM-426xx family; see ICM-42688-P."
+      "status_note": "Not For New Designs (DigiKey/TDK): the AK09916 magnetometer die is being discontinued. TDK's suggested path is an ICM-426xx 6-axis IMU paired with AKM's AK09919C magnetometer.",
+      "replaced_by": [
+        {
+          "id": "icm42688p",
+          "note": "6-axis, lowest noise"
+        },
+        {
+          "id": "icm42670p",
+          "note": "6-axis, lowest power"
+        },
+        {
+          "id": "ak09919c",
+          "note": "magnetometer to pair with either"
+        }
+      ]
     },
     {
       "id": "icm42688p",
@@ -476,7 +495,52 @@
         "External clock input",
         "2 KB FIFO"
       ],
-      "notes": "6-axis only: pair it with a magnetometer (for example an LIS3MDL or MMC5983MA) if the mission needs heading.",
+      "notes": "6-axis only: pair it with a magnetometer such as the AK09919C if the mission needs heading.",
+      "status": "active"
+    },
+    {
+      "id": "icm42670p",
+      "name": "ICM-42670-P",
+      "category": "imu",
+      "manufacturer": "TDK InvenSense",
+      "kind": "chip",
+      "package": {
+        "type": "LGA-14",
+        "dims_mm": [
+          2.5,
+          3.0,
+          0.76
+        ]
+      },
+      "summary": "TDK's named replacement for the MPU-6050, with the same ±16 g / ±2000 dps ranges and a 3.5 µA sleep current. It is noisier than the ICM-42688-P (7 vs 2.8 mdps/√Hz gyro), so pick it when power matters more than precision.",
+      "datasheet": "https://www.invensense.tdk.com/en-us/products/6-axis/icm-42670-p",
+      "breakouts": [
+        {
+          "name": "TDK EV_ICM-42670-P",
+          "url": "https://www.digikey.ca/en/products/detail/tdk-invensense/EV-ICM-42670-P/18634773"
+        }
+      ],
+      "interfaces": [
+        "I2C",
+        "SPI",
+        "I3C"
+      ],
+      "supply_v": [
+        1.71,
+        3.6
+      ],
+      "specs": {
+        "accel_max_g": 16,
+        "gyro_max_dps": 2000,
+        "temp_min_c": -40,
+        "temp_max_c": 85
+      },
+      "highlights": [
+        "0.55 mA 6-axis LN",
+        "Gyro ODR to 1.6 kHz",
+        "20,000 g shock tolerance"
+      ],
+      "notes": "6-axis only: pair it with a magnetometer such as the AK09919C if the mission needs heading.",
       "status": "active"
     },
     {
@@ -494,7 +558,7 @@
         ]
       },
       "summary": "The classic hobby IMU: a gyro plus accelerometer with libraries and tutorials for every platform, and boards already in most parts bins. It is obsolete, I2C-only and tops out at ±16 g, so use it for bench tests, not new flight hardware.",
-      "datasheet": "https://invensense.tdk.com/products/motion-tracking/6-axis/mpu-6050/",
+      "datasheet": "https://invensense.tdk.com/?p=559",
       "breakouts": [
         {
           "name": "Adafruit MPU-6050 (#3886)",
@@ -519,7 +583,13 @@
         "Aux I2C for an external mag"
       ],
       "status": "eol",
-      "status_note": "Obsolete (DigiKey/TDK). TDK names the ICM-42670-P as its replacement. Cheap GY-521 boards often carry clone or remarked chips."
+      "status_note": "Obsolete (DigiKey/TDK). Cheap GY-521 boards often carry clone or remarked chips.",
+      "replaced_by": [
+        {
+          "id": "icm42670p",
+          "note": "TDK's named replacement"
+        }
+      ]
     },
     {
       "id": "lsm6dsv320x",
@@ -556,6 +626,34 @@
         "Dual accel: ±16 g + ±320 g",
         "4.5 KB FIFO",
         "Sensor-fusion block"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "ak09919c",
+      "name": "AK09919C",
+      "category": "magnetometer",
+      "manufacturer": "Asahi Kasei Microdevices (AKM)",
+      "kind": "chip",
+      "package": {
+        "type": "WLCSP-4",
+        "dims_mm": [
+          0.76,
+          0.76,
+          0.58
+        ]
+      },
+      "summary": "The magnetometer TDK recommends pairing with its ICM-426xx IMUs to replace the ICM-20948's built-in AK09916, with the same ±4.9 mT range on I2C or I3C. It comes only as a 0.76 mm four-ball WLCSP, so it needs a reflowed custom PCB rather than a breakout.",
+      "datasheet": "https://www.akm.com/global/en/products/electronic-compass/lineup-electronic-compass/ak09919c/",
+      "breakouts": [],
+      "interfaces": [
+        "I2C",
+        "I3C"
+      ],
+      "specs": {},
+      "highlights": [
+        "±4.9 mT range",
+        "4 balls: VDD, VSS, SCL, SDA"
       ],
       "status": "active"
     },
