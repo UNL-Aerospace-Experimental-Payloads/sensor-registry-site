@@ -93,7 +93,7 @@ claiming a part has no driver.
 
 ## One-time GitHub setup
 
-1. Push this repo to GitHub (for example `UNL-Aerospace-Experimental-Payloads/sensor-picker`).
+1. Push this repo to `UNL-Aerospace-Experimental-Payloads/sensor-registry-site`.
 2. **Settings → Pages → Source: GitHub Actions.**
 3. Create a fine-grained personal access token with **read-only Contents** on
    `flight_kernel` and save it as the Actions secret `KERNEL_READ_TOKEN`.
