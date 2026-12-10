@@ -345,6 +345,49 @@
       "status": "active"
     },
     {
+      "id": "mpl3115a2",
+      "name": "MPL3115A2",
+      "category": "barometer",
+      "manufacturer": "NXP (now STMicroelectronics)",
+      "kind": "chip",
+      "package": {
+        "type": "LGA-8",
+        "dims_mm": [
+          5.0,
+          3.0,
+          1.1
+        ]
+      },
+      "summary": "The chip does all compensation internally and hands back pressure in pascals or altitude in metres over I2C, so the driver is trivial. It is discontinued and only operates down to 20 kPa (calibrated from 50 kPa), so it is out of its rating well before a balloon reaches float.",
+      "datasheet": "https://www.nxp.com/products/MPL3115A2",
+      "breakouts": [
+        {
+          "name": "SparkFun MPL3115A2 (SEN-11084)",
+          "url": "https://www.sparkfun.com/products/11084"
+        }
+      ],
+      "interfaces": [
+        "I2C"
+      ],
+      "supply_v": [
+        1.95,
+        3.6
+      ],
+      "specs": {
+        "pressure_min_hpa": 200,
+        "pressure_max_hpa": 1100,
+        "temp_min_c": -40,
+        "temp_max_c": 85
+      },
+      "highlights": [
+        "Direct altitude output",
+        "20-bit pressure",
+        "Programmable interrupts"
+      ],
+      "status": "eol",
+      "status_note": "Discontinued. NXP's replacement is the MPL3115A2S, which ST now makes. Only the 50–110 kPa range is calibrated."
+    },
+    {
       "id": "icm20948",
       "name": "ICM-20948",
       "category": "imu",
@@ -435,6 +478,48 @@
       ],
       "notes": "6-axis only: pair it with a magnetometer (for example an LIS3MDL or MMC5983MA) if the mission needs heading.",
       "status": "active"
+    },
+    {
+      "id": "mpu6050",
+      "name": "MPU-6050",
+      "category": "imu",
+      "manufacturer": "TDK InvenSense",
+      "kind": "chip",
+      "package": {
+        "type": "QFN-24",
+        "dims_mm": [
+          4.0,
+          4.0,
+          0.9
+        ]
+      },
+      "summary": "The classic hobby IMU: a gyro plus accelerometer with libraries and tutorials for every platform, and boards already in most parts bins. It is obsolete, I2C-only and tops out at ±16 g, so use it for bench tests, not new flight hardware.",
+      "datasheet": "https://invensense.tdk.com/products/motion-tracking/6-axis/mpu-6050/",
+      "breakouts": [
+        {
+          "name": "Adafruit MPU-6050 (#3886)",
+          "url": "https://www.adafruit.com/product/3886"
+        }
+      ],
+      "interfaces": [
+        "I2C"
+      ],
+      "supply_v": [
+        2.375,
+        3.46
+      ],
+      "specs": {
+        "accel_max_g": 16,
+        "gyro_max_dps": 2000,
+        "temp_min_c": -40,
+        "temp_max_c": 85
+      },
+      "highlights": [
+        "On-chip DMP",
+        "Aux I2C for an external mag"
+      ],
+      "status": "eol",
+      "status_note": "Obsolete (DigiKey/TDK). TDK names the ICM-42670-P as its replacement. Cheap GY-521 boards often carry clone or remarked chips."
     },
     {
       "id": "lsm6dsv320x",
