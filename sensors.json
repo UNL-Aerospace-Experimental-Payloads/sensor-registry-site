@@ -149,8 +149,8 @@
       "short": "HAB"
     },
     "rocket": {
-      "name": "Sounding rocket",
-      "note": "Placeholder limits. Replace them with numbers from your vehicle's user guide.",
+      "name": "RockSat sounding rocket",
+      "note": "Power limit from the RockSat 32 V DC supply. The IMU and GNSS limits are still placeholders until they are copied from the RockSat user guide.",
       "requirements": [
         {
           "category": "imu",
@@ -172,9 +172,16 @@
           "op": ">=",
           "value": 160000,
           "why": "Keeps a fix through apogee"
+        },
+        {
+          "category": "power",
+          "spec": "vin_max_v",
+          "op": ">=",
+          "value": 32,
+          "why": "Takes the RockSat 32 V DC supply directly"
         }
       ],
-      "short": "rocket"
+      "short": "RockSat"
     }
   },
   "parts": [
