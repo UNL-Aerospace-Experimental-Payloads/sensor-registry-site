@@ -144,6 +144,7 @@
       <button data-mission="hab" aria-pressed="false">HAB</button>
       <button data-mission="rocket" aria-pressed="false">Sounding rocket</button>
     </div>
+    <label class="toggle"><input type="checkbox" id="hideEol"> Hide EOL parts</label>
     <label class="toggle"><input type="checkbox" id="hideFails"> Hide parts not rated for the mission</label>
     <input class="search" id="search" type="search" placeholder="Search parts…" aria-label="Search parts">
   </header>
@@ -179,7 +180,7 @@
   };
   const OPS = { '<=': (a, b) => a <= b, '>=': (a, b) => a >= b, '<': (a, b) => a < b, '>': (a, b) => a > b, '==': (a, b) => a === b };
 
-  const state = { cat: null, mission: '', q: '', hideFails: false, compare: new Set() };
+  const state = { cat: null, mission: '', q: '', hideFails: false, hideEol: false, compare: new Set() };
   let REG = null, DRV = { drivers: {} };
 
   const $ = s => document.querySelector(s);
@@ -209,7 +210,7 @@
     for (const r of m.requirements) {
       if (r.category !== '*' && r.category !== part.category) continue;
       const v = part.specs?.[r.spec];
-      if (v === undefined || v === null) { if (r.category !== '*') out.unknown.push(r); continue; }
+      if (v === undefined || v === null) { out.unknown.push(r); continue; }
       (OPS[r.op](v, r.value) ? out.pass : out.fail).push({ ...r, actual: v });
     }
     out.status = out.fail.length ? 'fail' : out.unknown.length ? 'unknown' : out.pass.length ? 'pass' : 'na';
@@ -287,7 +288,7 @@
   // ---------- render ----------
   function renderNav() {
     const counts = {};
-    REG.parts.forEach(p => counts[p.category] = (counts[p.category] || 0) + 1);
+    REG.parts.filter(p => !(state.hideEol && p.status === 'eol')).forEach(p => counts[p.category] = (counts[p.category] || 0) + 1);
     $('#nav').innerHTML = '<h2>Categories</h2>' + REG.categories.map(c => `
       <button data-cat="${esc(c.id)}" aria-current="${c.id === state.cat}">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[c.icon] || ''}</svg>
@@ -353,6 +354,7 @@
     const searching = !!state.q;
     let parts = REG.parts.filter(p => (searching || p.category === cat.id) && matchesQuery(p));
     if (state.hideFails && state.mission) parts = parts.filter(p => evaluate(p)?.status !== 'fail');
+    if (state.hideEol) parts = parts.filter(p => p.status !== 'eol');
 
     const m = REG.missions[state.mission];
     const reqs = m ? m.requirements.filter(r => r.category === '*' || r.category === cat.id || searching) : [];
@@ -420,6 +422,7 @@
       renderTray();
     }
     if (e.target.id === 'hideFails') { state.hideFails = e.target.checked; renderMain(); }
+    if (e.target.id === 'hideEol') { state.hideEol = e.target.checked; renderNav(); renderMain(); }
   });
   $('#search').addEventListener('input', e => { state.q = e.target.value.trim(); renderMain(); writeHash(); });
   $('#compareBtn').addEventListener('click', renderCompare);
