@@ -48,7 +48,7 @@
   .search { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; width: 220px; }
   .toggle { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; cursor: pointer; }
 
-  nav { border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 12px 8px; }
+  nav { border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 12px 8px 70px; }
   nav h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 4px 10px 8px; }
   nav button {
     display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
@@ -110,6 +110,20 @@
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
   .empty { color: var(--muted); padding: 40px; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); }
 
+  .cog {
+    position: fixed; left: 14px; bottom: 14px; z-index: 20; width: 40px; height: 40px; display: grid; place-items: center;
+    border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer;
+  }
+  .cog:hover, .cog[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+  .cog svg { width: 20px; height: 20px; }
+  .cog.on::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .settings {
+    position: fixed; left: 14px; bottom: 62px; z-index: 20; display: flex; flex-direction: column; gap: 10px;
+    padding: 14px 16px; min-width: 260px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.3);
+  }
+  .settings[hidden] { display: none; }
+  .settings .toggle { color: var(--text); font-size: 14px; }
   .tray {
     position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
     display: none; gap: 10px; align-items: center; padding: 10px 14px;
@@ -144,14 +158,21 @@
       <button data-mission="hab" aria-pressed="false">HAB</button>
       <button data-mission="rocket" aria-pressed="false">Sounding rocket</button>
     </div>
-    <label class="toggle"><input type="checkbox" id="hideEol"> Hide EOL parts</label>
-    <label class="toggle"><input type="checkbox" id="hideFails"> Hide parts not rated for the mission</label>
     <input class="search" id="search" type="search" placeholder="Search parts…" aria-label="Search parts">
   </header>
 
   <nav id="nav" aria-label="Categories"></nav>
 
   <main id="main"><div class="empty">Loading registry…</div></main>
+</div>
+
+<button class="cog" id="cogBtn" aria-label="Display settings" aria-expanded="false" aria-controls="settings" title="Display settings">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+</button>
+<div class="settings" id="settings" role="dialog" aria-label="Display settings" hidden>
+  <b>Display</b>
+  <label class="toggle"><input type="checkbox" id="hideEol"> Hide EOL parts</label>
+  <label class="toggle"><input type="checkbox" id="hideFails"> Hide parts not rated for the selected mission</label>
 </div>
 
 <div class="tray" id="tray">
@@ -421,13 +442,29 @@
       e.target.checked ? state.compare.add(id) : state.compare.delete(id);
       renderTray();
     }
-    if (e.target.id === 'hideFails') { state.hideFails = e.target.checked; renderMain(); }
-    if (e.target.id === 'hideEol') { state.hideEol = e.target.checked; renderNav(); renderMain(); }
+    if (e.target.id === 'hideFails') { state.hideFails = e.target.checked; renderMain(); syncCog(); }
+    if (e.target.id === 'hideEol') { state.hideEol = e.target.checked; renderNav(); renderMain(); syncCog(); }
   });
   $('#search').addEventListener('input', e => { state.q = e.target.value.trim(); renderMain(); writeHash(); });
   $('#compareBtn').addEventListener('click', renderCompare);
   $('#clearBtn').addEventListener('click', () => { state.compare.clear(); renderMain(); renderTray(); });
   $('#dlgClose').addEventListener('click', () => $('#dlg').close());
+
+  // ---------- settings popup ----------
+  const setOpen = open => { $('#settings').hidden = !open; $('#cogBtn').setAttribute('aria-expanded', open); };
+  const syncCog = () => {
+    $('#cogBtn').classList.toggle('on', state.hideEol || state.hideFails);
+    try { localStorage.setItem('axp-hides', JSON.stringify({ hideEol: state.hideEol, hideFails: state.hideFails })); } catch { /* storage optional */ }
+  };
+  $('#cogBtn').addEventListener('click', e => { e.stopPropagation(); setOpen($('#settings').hidden); });
+  document.addEventListener('click', e => { if (!$('#settings').hidden && !e.target.closest('#settings, #cogBtn')) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#settings').hidden) { setOpen(false); $('#cogBtn').focus(); } });
+  try {
+    const saved = JSON.parse(localStorage.getItem('axp-hides') || '{}');
+    state.hideEol = !!saved.hideEol; state.hideFails = !!saved.hideFails;
+  } catch { /* storage optional */ }
+  $('#hideEol').checked = state.hideEol; $('#hideFails').checked = state.hideFails;
+  syncCog();
 
   // ---------- boot ----------
   async function boot() {
