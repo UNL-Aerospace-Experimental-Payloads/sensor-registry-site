@@ -202,7 +202,7 @@
   };
   const OPS = { '<=': (a, b) => a <= b, '>=': (a, b) => a >= b, '<': (a, b) => a < b, '>': (a, b) => a > b, '==': (a, b) => a === b };
 
-  const state = { cat: null, mission: '', q: '', hideFails: false, hideEol: false, compare: new Set() };
+  const state = { cat: null, mission: '', q: '', hideFails: true, hideEol: true, compare: new Set() };
   let REG = null, DRV = { drivers: {} };
 
   const $ = s => document.querySelector(s);
@@ -462,7 +462,8 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#settings').hidden) { setOpen(false); $('#cogBtn').focus(); } });
   try {
     const saved = JSON.parse(localStorage.getItem('axp-hides') || '{}');
-    state.hideEol = !!saved.hideEol; state.hideFails = !!saved.hideFails;
+    if (typeof saved.hideEol === 'boolean') state.hideEol = saved.hideEol;
+    if (typeof saved.hideFails === 'boolean') state.hideFails = saved.hideFails;
   } catch { /* storage optional */ }
   $('#hideEol').checked = state.hideEol; $('#hideFails').checked = state.hideFails;
   syncCog();
