@@ -315,7 +315,7 @@
       } else if (ev.status === 'na') fit = `<span class="badge muted" title="sensors.json has no limit for this mission that applies to this part">No ${esc(mName)} limits apply</span>`;
       else if (ev.status === 'unknown') fit = `<span class="badge warn" title="A spec this mission checks hasn't been entered in sensors.json">Specs missing for ${esc(mName)}</span>`;
     }
-    const status = p.status === 'nrnd' ? '<span class="badge bad">NRND</span>' : p.status === 'eol' ? '<span class="badge bad">EOL</span>' : '';
+    const status = p.status === 'eol' ? '<span class="badge bad" title="End of life or not recommended for new designs">EOL</span>' : '';
     const specs = Object.entries(p.specs || {}).map(([k, v]) => {
       const l = REG.spec_labels[k] || { label: k, unit: '' };
       return `<span>${esc(l.label)} <b>${esc(typeof v === 'number' ? v.toLocaleString() : v)}${l.unit ? ' ' + esc(l.unit) : ''}</b></span>`;

@@ -41,7 +41,7 @@ for (const p of reg.parts || []) {
   const sentences = (p.summary || '').split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean).length;
   if (sentences !== 2) warn.push(`${at}: summary has ${sentences} sentence(s), aim for 2`);
   for (const r of p.replaced_by || []) if (!(reg.parts || []).some(q => q.id === r.id)) errors.push(`${at}: replaced_by "${r.id}" is not a part id`);
-  if (!['active', 'nrnd', 'eol', undefined].includes(p.status)) errors.push(`${at}: status must be active, nrnd or eol`);
+  if (!['active', 'eol', undefined].includes(p.status)) errors.push(`${at}: status must be active or eol (eol also covers not-recommended-for-new-designs)`);
 }
 
 warn.forEach(w => console.warn('warning: ' + w));

@@ -436,7 +436,7 @@
         "9-axis (AK09916 mag)",
         "On-chip DMP"
       ],
-      "status": "nrnd",
+      "status": "eol",
       "status_note": "Not For New Designs (DigiKey/TDK): the AK09916 magnetometer die is being discontinued. TDK's suggested path is an ICM-426xx 6-axis IMU paired with AKM's AK09919C magnetometer.",
       "replaced_by": [
         {

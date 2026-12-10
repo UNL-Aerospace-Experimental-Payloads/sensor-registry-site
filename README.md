@@ -45,7 +45,7 @@ Add an object to `parts` in `sensors.json`, then run `node tools/validate.mjs`.
   "supply_v": [1.8, 3.6],
   "specs": { "pressure_min_hpa": 10, "temp_min_c": -40 },
   "highlights": ["short", "chips"],
-  "status": "active",                 // "active" | "nrnd" | "eol"
+  "status": "active",                 // "active" | "eol" (eol includes NRND)
   "status_note": "",                  // optional warning line
   "notes": "",                        // optional caution line
   "axp_heritage": "",                 // optional: what AXP flew it on
