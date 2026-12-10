@@ -39,7 +39,6 @@
   }
   .brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
   .brand b { font-size: 16px; letter-spacing: .02em; }
-  .brand span { color: var(--muted); font-size: 12px; font-family: var(--mono); }
 
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .seg button { background: transparent; border: 0; padding: 6px 12px; cursor: pointer; color: var(--muted); }
@@ -124,6 +123,7 @@
   }
   .settings[hidden] { display: none; }
   .settings .toggle { color: var(--text); font-size: 14px; }
+  .settings .ver { border-top: 1px solid var(--line); padding-top: 8px; color: var(--muted); font: 12px var(--mono); }
   .tray {
     position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
     display: none; gap: 10px; align-items: center; padding: 10px 14px;
@@ -152,7 +152,7 @@
 <body>
 <div class="app">
   <header>
-    <div class="brand"><b>AXP Sensor Picker</b><span id="regver"></span></div>
+    <div class="brand"><b>AXP Sensor Picker</b></div>
     <div class="seg" role="group" aria-label="Mission">
       <button data-mission="" aria-pressed="true">Any mission</button>
       <button data-mission="hab" aria-pressed="false">HAB</button>
@@ -173,6 +173,7 @@
   <b>Display</b>
   <label class="toggle"><input type="checkbox" id="hideEol"> Hide EOL parts</label>
   <label class="toggle"><input type="checkbox" id="hideFails"> Hide parts not rated for the selected mission</label>
+  <div class="ver" id="regver"></div>
 </div>
 
 <div class="tray" id="tray">
