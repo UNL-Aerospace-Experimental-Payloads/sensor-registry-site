@@ -100,6 +100,7 @@
   .btn:hover { border-color: var(--accent); }
   .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
   .btn.disabled { color: var(--muted); pointer-events: none; border-style: dashed; background: transparent; }
+  .actions label.off { opacity: .45; cursor: not-allowed; }
   .actions label { margin-left: auto; color: var(--muted); font-size: 13px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
   .replace { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; margin-bottom: 10px; }
   .replace .btn { border-color: var(--ok); }
@@ -364,7 +365,7 @@
           <a class="btn primary" href="${esc(safeUrl(p.datasheet))}" target="_blank" rel="noopener">Datasheet</a>
           ${breakouts}
           ${driverLinks(p)}
-          <label><input type="checkbox" data-compare="${esc(p.id)}" ${state.compare.has(p.id) ? 'checked' : ''}> Compare</label>
+          <label class="cmp"><input type="checkbox" data-compare="${esc(p.id)}" data-cmpcat="${esc(p.category)}" ${state.compare.has(p.id) ? 'checked' : ''}> Compare</label>
         </div>
       </div>
     </article>`;
@@ -386,6 +387,23 @@
       <div class="cat-head"><h1>${searching ? `Search: “${esc(state.q)}”` : esc(cat.name)}</h1>${!searching && cat.note ? `<span class="note">${esc(cat.note)}</span>` : ''}</div>
       ${reqBox}
       <div class="list">${parts.length ? parts.map(card).join('') : '<div class="empty">No parts match. Add one to <code>sensors.json</code>.</div>'}</div>`;
+  }
+
+  // Only parts from one category can be compared, at most 3 at a time.
+  function compareBlock(id, cat) {
+    if (state.compare.has(id) || !state.compare.size) return '';
+    const first = REG.parts.find(p => p.id === [...state.compare][0]);
+    if (first && first.category !== cat) return `Compare only works within one category (${REG.categories.find(c => c.id === first.category)?.name || first.category})`;
+    if (state.compare.size >= 3) return 'You can compare up to 3 parts';
+    return '';
+  }
+  function updateCompareBoxes() {
+    document.querySelectorAll('[data-compare]').forEach(cb => {
+      const why = compareBlock(cb.dataset.compare, cb.dataset.cmpcat);
+      cb.disabled = !!why;
+      cb.closest('label').title = why;
+      cb.closest('label').classList.toggle('off', !!why);
+    });
   }
 
   function renderTray() {
@@ -414,6 +432,8 @@
   }
 
   function render() { renderNav(); renderMain(); renderTray(); writeHash(); }
+  const _renderMain = renderMain;
+  renderMain = () => { _renderMain(); updateCompareBoxes(); };
 
   // ---------- events ----------
   document.addEventListener('click', e => {
@@ -440,7 +460,7 @@
     if (e.target.matches('[data-compare]')) {
       const id = e.target.dataset.compare;
       e.target.checked ? state.compare.add(id) : state.compare.delete(id);
-      renderTray();
+      renderTray(); updateCompareBoxes();
     }
     if (e.target.id === 'hideFails') { state.hideFails = e.target.checked; renderMain(); syncCog(); }
     if (e.target.id === 'hideEol') { state.hideEol = e.target.checked; renderNav(); renderMain(); syncCog(); }
