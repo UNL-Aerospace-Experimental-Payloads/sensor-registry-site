@@ -1008,6 +1008,53 @@
       "status": "active"
     },
     {
+      "id": "neo-m8n",
+      "name": "NEO-M8N",
+      "category": "gnss",
+      "manufacturer": "u-blox",
+      "kind": "module",
+      "package": {
+        "type": "LCC module",
+        "dims_mm": [
+          16.0,
+          12.2,
+          2.4
+        ]
+      },
+      "summary": "The u-blox M8 module AXP's flight_kernel already has a driver for, with flash for firmware updates and a TCXO, rated to 50 km in an Airborne dynamic model. Its 500 m/s velocity limit means it can track a balloon but not a sounding rocket's boost; the newer NEO-M9N fits the same footprint.",
+      "datasheet": "https://www.u-blox.com/en/product/neo-m8-series",
+      "breakouts": [
+        {
+          "name": "GNSS.store NEO-M8N board (SMA)",
+          "url": "https://gnss.store/products/elt0035"
+        }
+      ],
+      "interfaces": [
+        "UART",
+        "I2C",
+        "SPI",
+        "USB"
+      ],
+      "supply_v": [
+        2.7,
+        3.6
+      ],
+      "specs": {
+        "alt_max_m": 50000,
+        "vel_max_ms": 500
+      },
+      "highlights": [
+        "72-channel M8 engine",
+        "Internal flash",
+        "Up to 10 Hz concurrent GNSS"
+      ],
+      "kernel_names": [
+        "neom8"
+      ],
+      "notes": "Distributor lifecycle listings disagree (some show NRND, others Active). Check u-blox before designing it into a new board.",
+      "status": "active"
+    },
+    {
       "id": "neo-m9n",
       "name": "NEO-M9N",
       "category": "gnss",
