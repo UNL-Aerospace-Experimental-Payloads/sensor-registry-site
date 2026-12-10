@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AXP Sensor Picker</title>
+<meta name="claude:search" content="A sensor selection catalog for a student high-altitude balloon and sounding rocket team. Pick a category such as barometers, IMUs or GPS in the left sidebar to browse parts with datasheet and breakout links and a short note on when to choose each one. A mission toggle flags parts whose rated specs don't cover a balloon or rocket flight. Also a parts registry, component chooser or hardware selection guide.">
 <style>
   :root {
     --bg: #0e1116; --panel: #151a21; --panel-2: #1b222b; --line: #262f3a;
@@ -14,11 +15,16 @@
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   @media (prefers-color-scheme: light) {
-    :root {
+    :root:not([data-theme=dark]) {
       --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f0f2f5; --line: #dde1e7;
       --text: #161b22; --muted: #5d6877; --accent: #c97a06; --accent-ink: #ffffff;
       --ok: #1f8a57; --bad: #c43d2d; --warn: #9a6c00; --link: #1f63c6;
     }
+  }
+  :root[data-theme=light] {
+    --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f0f2f5; --line: #dde1e7;
+    --text: #161b22; --muted: #5d6877; --accent: #c97a06; --accent-ink: #ffffff;
+    --ok: #1f8a57; --bad: #c43d2d; --warn: #9a6c00; --link: #1f63c6;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -185,7 +191,7 @@
     if (state.cat) p.set('cat', state.cat);
     if (state.mission) p.set('mission', state.mission);
     if (state.q) p.set('q', state.q);
-    history.replaceState(null, '', '#' + p.toString());
+    try { history.replaceState(null, '', '#' + p.toString()); } catch { /* sandboxed viewers */ }
   }
 
   // ---------- mission fit ----------
