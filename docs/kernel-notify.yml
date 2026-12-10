@@ -1,0 +1,26 @@
+# OPTIONAL: copy this file into flight_kernel at .github/workflows/notify-sensor-picker.yml
+#
+# Without it, the picker still re-scans the kernel nightly. With it, driver links
+# update a minute or two after every push to flight_kernel's main branch.
+#
+# Setup in flight_kernel: Settings -> Secrets -> Actions -> PICKER_DISPATCH_TOKEN
+#   (fine-grained PAT scoped to the sensor-picker repo with "Contents: read and write",
+#    which is what the repository_dispatch API requires)
+# Change PICKER_REPO below if the picker repo has a different name.
+
+name: Notify sensor picker
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    env:
+      PICKER_REPO: UNL-Aerospace-Experimental-Payloads/sensor-picker
+    steps:
+      - name: Send repository_dispatch
+        env:
+          GH_TOKEN: ${{ secrets.PICKER_DISPATCH_TOKEN }}
+        run: gh api "repos/$PICKER_REPO/dispatches" -f event_type=kernel-updated

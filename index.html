@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXP Sensor Picker</title>
+<style>
+  :root {
+    --bg: #0e1116; --panel: #151a21; --panel-2: #1b222b; --line: #262f3a;
+    --text: #e6eaf0; --muted: #8b96a5; --accent: #f2a93b; --accent-ink: #1a1206;
+    --ok: #4cc38a; --bad: #ef6b5b; --warn: #e3b341; --link: #7cb7ff;
+    --radius: 10px;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f0f2f5; --line: #dde1e7;
+      --text: #161b22; --muted: #5d6877; --accent: #c97a06; --accent-ink: #ffffff;
+      --ok: #1f8a57; --bad: #c43d2d; --warn: #9a6c00; --link: #1f63c6;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
+  a { color: var(--link); }
+  button, input, select { font: inherit; color: inherit; }
+
+  .app { display: grid; grid-template-columns: 240px 1fr; grid-template-rows: auto 1fr; height: 100vh; }
+  header {
+    grid-column: 1 / -1; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel);
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+  .brand b { font-size: 16px; letter-spacing: .02em; }
+  .brand span { color: var(--muted); font-size: 12px; font-family: var(--mono); }
+
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { background: transparent; border: 0; padding: 6px 12px; cursor: pointer; color: var(--muted); }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .search { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; width: 220px; }
+  .toggle { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; cursor: pointer; }
+
+  nav { border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 12px 8px; }
+  nav h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 4px 10px 8px; }
+  nav button {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; cursor: pointer;
+  }
+  nav button:hover { background: var(--panel-2); }
+  nav button[aria-current="true"] { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--accent); }
+  nav button svg { width: 18px; height: 18px; flex: none; stroke: var(--muted); }
+  nav button[aria-current="true"] svg { stroke: var(--accent); }
+  nav .count { margin-left: auto; font: 12px var(--mono); color: var(--muted); }
+  nav .meta { margin: 16px 10px 0; font-size: 12px; color: var(--muted); }
+
+  main { overflow-y: auto; padding: 20px 24px 120px; }
+  .cat-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .cat-head h1 { font-size: 22px; margin: 0; }
+  .cat-head .note { color: var(--muted); }
+
+  .reqs { margin: 10px 0 18px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); font-size: 13px; }
+  .reqs b { color: var(--text); }
+  .reqs ul { margin: 6px 0 0; padding-left: 18px; }
+  .reqs code { font-family: var(--mono); color: var(--text); }
+
+  .list { display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    display: grid; grid-template-columns: 150px 1fr; gap: 18px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px;
+  }
+  .card.fails { opacity: .55; }
+  .card.fails:hover { opacity: 1; }
+  .art { width: 150px; height: 120px; border-radius: 8px; background: var(--panel-2); display: grid; place-items: center; overflow: hidden; }
+  .art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .art svg { width: 100%; height: 100%; }
+  .card h3 { margin: 0; font-size: 17px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .mfr { color: var(--muted); font-size: 13px; }
+  .badge { font: 600 11px/1 var(--sans); padding: 4px 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+  .badge.ok { color: var(--ok); } .badge.bad { color: var(--bad); } .badge.warn { color: var(--warn); } .badge.muted { color: var(--muted); }
+  .summary { margin: 8px 0 10px; max-width: 75ch; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip { font: 12px var(--mono); padding: 2px 8px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); }
+  .specs { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .specs b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+  .callout { font-size: 13px; padding: 6px 10px; border-left: 3px solid var(--warn); background: var(--panel-2); border-radius: 0 6px 6px 0; margin-bottom: 10px; }
+  .callout.bad { border-color: var(--bad); }
+  .callout.ok { border-color: var(--ok); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 7px;
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--text); text-decoration: none; font-size: 13px;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .btn.disabled { color: var(--muted); pointer-events: none; border-style: dashed; background: transparent; }
+  .actions label { margin-left: auto; color: var(--muted); font-size: 13px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .empty { color: var(--muted); padding: 40px; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); }
+
+  .tray {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+    display: none; gap: 10px; align-items: center; padding: 10px 14px;
+    background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.35);
+  }
+  .tray.show { display: flex; }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; max-width: min(1000px, 95vw); padding: 0; }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  .dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .dlg-body { padding: 8px 18px 18px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+  td { font-family: var(--mono); }
+
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+    nav { border-right: 0; border-bottom: 1px solid var(--line); display: flex; overflow-x: auto; padding: 8px; }
+    nav h2, nav .meta { display: none; }
+    nav button { width: auto; white-space: nowrap; }
+    .card { grid-template-columns: 1fr; }
+    .art { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><b>AXP Sensor Picker</b><span id="regver"></span></div>
+    <div class="seg" role="group" aria-label="Mission">
+      <button data-mission="" aria-pressed="true">Any mission</button>
+      <button data-mission="hab" aria-pressed="false">HAB</button>
+      <button data-mission="rocket" aria-pressed="false">Sounding rocket</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="hideFails"> Hide parts that don't fit</label>
+    <input class="search" id="search" type="search" placeholder="Search parts…" aria-label="Search parts">
+  </header>
+
+  <nav id="nav" aria-label="Categories"></nav>
+
+  <main id="main"><div class="empty">Loading registry…</div></main>
+</div>
+
+<div class="tray" id="tray">
+  <span id="trayText"></span>
+  <button class="btn primary" id="compareBtn">Compare</button>
+  <button class="btn" id="clearBtn">Clear</button>
+</div>
+
+<dialog id="dlg">
+  <div class="dlg-head"><b>Compare</b><button class="btn" id="dlgClose">Close</button></div>
+  <div class="dlg-body" id="dlgBody"></div>
+</dialog>
+
+<script>
+(() => {
+  const ICONS = {
+    gauge:   '<circle cx="12" cy="13" r="8"/><path d="M12 13l4-4"/><path d="M7 17h10"/>',
+    axes:    '<path d="M12 3v18M3 12h18"/><path d="M12 12l6-6"/>',
+    thermo:  '<path d="M10 4a2 2 0 1 1 4 0v10a4 4 0 1 1-4 0z"/>',
+    sun:     '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+    drop:    '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+    sat:     '<path d="M4 20l4-4"/><rect x="9" y="5" width="6" height="6" transform="rotate(45 12 8)"/><path d="M3 9a9 9 0 0 1 9-6M5 13a5 5 0 0 1 4-6"/>',
+    antenna: '<path d="M12 9v12M8 21h8"/><path d="M8 5a6 6 0 0 0 0 8M16 5a6 6 0 0 1 0 8"/><circle cx="12" cy="9" r="1.5"/>',
+    bolt:    '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>'
+  };
+  const OPS = { '<=': (a, b) => a <= b, '>=': (a, b) => a >= b, '<': (a, b) => a < b, '>': (a, b) => a > b, '==': (a, b) => a === b };
+
+  const state = { cat: null, mission: '', q: '', hideFails: false, compare: new Set() };
+  let REG = null, DRV = { drivers: {} };
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : (u && !/^[a-z]+:/i.test(u) ? u : '#');
+
+  // ---------- state <-> URL hash ----------
+  function readHash() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    state.cat = p.get('cat') || state.cat;
+    state.mission = p.get('mission') ?? state.mission;
+    state.q = p.get('q') || '';
+  }
+  function writeHash() {
+    const p = new URLSearchParams();
+    if (state.cat) p.set('cat', state.cat);
+    if (state.mission) p.set('mission', state.mission);
+    if (state.q) p.set('q', state.q);
+    history.replaceState(null, '', '#' + p.toString());
+  }
+
+  // ---------- mission fit ----------
+  function evaluate(part) {
+    const m = REG.missions[state.mission];
+    if (!m) return null;
+    const out = { pass: [], fail: [], unknown: [] };
+    for (const r of m.requirements) {
+      if (r.category !== '*' && r.category !== part.category) continue;
+      const v = part.specs?.[r.spec];
+      if (v === undefined || v === null) { if (r.category !== '*') out.unknown.push(r); continue; }
+      (OPS[r.op](v, r.value) ? out.pass : out.fail).push({ ...r, actual: v });
+    }
+    out.status = out.fail.length ? 'fail' : out.unknown.length ? 'unknown' : out.pass.length ? 'pass' : 'na';
+    return out;
+  }
+  const specText = (key, val) => {
+    const l = REG.spec_labels[key] || { label: key, unit: '' };
+    return `${l.label}: ${typeof val === 'number' ? val.toLocaleString() : val}${l.unit ? ' ' + l.unit : ''}`;
+  };
+
+  // ---------- package glyph (used when no photo is set) ----------
+  function glyph(p) {
+    const W = 150, H = 120;
+    const name = esc(p.name.split(' ')[0]);
+    const pkg = p.package || {};
+    const dims = pkg.dims_mm ? pkg.dims_mm.slice(0, 2).map(n => +n).join('×') + ' mm' : '';
+    const labelText = `${pkg.type || ''}${dims ? ' · ' + dims : ''}`;
+    const fit = labelText.length > 26 ? ' textLength="140" lengthAdjust="spacingAndGlyphs"' : '';
+    const label = `<text x="75" y="${H - 10}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="currentColor" opacity=".7"${fit}>${esc(labelText)}</text>`;
+    if (p.kind === 'module') {
+      let holes = '';
+      for (let i = 0; i < 6; i++) holes += `<circle cx="${40 + i * 14}" cy="78" r="3" fill="#c9a227" stroke="#7a6214"/>`;
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${name} module">
+        <rect x="25" y="18" width="100" height="70" rx="5" fill="#1f6b45" stroke="#134a2f"/>
+        <rect x="52" y="28" width="46" height="30" rx="2" fill="#20242b"/>
+        <text x="75" y="47" text-anchor="middle" font-family="ui-monospace,monospace" font-size="8" fill="#cfd6df">${name}</text>
+        ${holes}${label}</svg>`;
+    }
+    const [dw, dh] = pkg.dims_mm || [3, 3];
+    const scale = Math.min(70 / dw, 56 / dh);
+    const w = Math.max(30, dw * scale), h = Math.max(26, dh * scale);
+    const x = (W - w) / 2, y = (96 - h) / 2 + 4;
+    const leaded = /SOIC|TSSOP|SOP|DIL/i.test(pkg.type || '');
+    let pins = '';
+    if (leaded) {
+      const n = 4;
+      for (let i = 0; i < n; i++) {
+        const py = y + 5 + i * ((h - 10) / (n - 1)) - 2;
+        pins += `<rect x="${x - 7}" y="${py}" width="7" height="4" fill="#b8bec7"/><rect x="${x + w}" y="${py}" width="7" height="4" fill="#b8bec7"/>`;
+      }
+    } else {
+      const n = 3;
+      for (let i = 0; i < n; i++) {
+        const px = x + 5 + i * ((w - 10) / (n - 1)) - 2, py = y + 5 + i * ((h - 10) / (n - 1)) - 2;
+        pins += `<rect x="${px}" y="${y - 3}" width="4" height="3" fill="#b8bec7"/><rect x="${px}" y="${y + h}" width="4" height="3" fill="#b8bec7"/>`;
+        pins += `<rect x="${x - 3}" y="${py}" width="3" height="4" fill="#b8bec7"/><rect x="${x + w}" y="${py}" width="3" height="4" fill="#b8bec7"/>`;
+      }
+    }
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${name} package drawing">
+      ${pins}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#22262d" stroke="#3a414b"/>
+      <circle cx="${x + 5}" cy="${y + 5}" r="2" fill="#5b636e"/>
+      <text x="75" y="${y + h / 2 + 3}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="${Math.min(10, w / name.length * 1.5)}" fill="#cfd6df">${name}</text>
+      ${label}</svg>`;
+  }
+
+  // ---------- kernel driver links ----------
+  function driverLinks(p) {
+    const hits = DRV.drivers?.[p.id] || [];
+    if (!hits.length) return `<span class="btn disabled" title="No source file in flight_kernel is tagged '${esc(REG.kernel.tag)} ${esc(p.id)}'">No kernel driver yet</span>`;
+    const ref = DRV.commit || REG.kernel.branch;
+    return hits.map(h => {
+      const url = `https://github.com/${REG.kernel.repo}/blob/${ref}/${h.path.split('/').map(encodeURIComponent).join('/')}#L${h.line}`;
+      return `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(h.path)}">⚙ ${esc(h.path.split('/').pop())}</a>`;
+    }).join('');
+  }
+
+  // ---------- render ----------
+  function renderNav() {
+    const counts = {};
+    REG.parts.forEach(p => counts[p.category] = (counts[p.category] || 0) + 1);
+    $('#nav').innerHTML = '<h2>Categories</h2>' + REG.categories.map(c => `
+      <button data-cat="${esc(c.id)}" aria-current="${c.id === state.cat}">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[c.icon] || ''}</svg>
+        ${esc(c.name)}<span class="count">${counts[c.id] || 0}</span>
+      </button>`).join('') +
+      `<div class="meta">${REG.parts.length} parts · drivers ${DRV.generated_at ? 'synced ' + new Date(DRV.generated_at).toLocaleDateString() : 'not synced'}</div>`;
+  }
+
+  function matchesQuery(p) {
+    if (!state.q) return true;
+    const hay = [p.name, p.manufacturer, p.summary, ...(p.interfaces || []), ...(p.highlights || [])].join(' ').toLowerCase();
+    return state.q.toLowerCase().split(/\s+/).every(t => hay.includes(t));
+  }
+
+  function card(p) {
+    const ev = evaluate(p);
+    let fit = '', fitCallout = '';
+    if (ev) {
+      const mName = REG.missions[state.mission].name;
+      if (ev.status === 'pass') fit = `<span class="badge ok">Fits ${esc(mName)}</span>`;
+      else if (ev.status === 'fail') {
+        fit = `<span class="badge bad">Out of spec for ${esc(mName)}</span>`;
+        fitCallout = `<div class="callout bad">${ev.fail.map(f => `${esc(f.why)}: needs ${esc(REG.spec_labels[f.spec]?.label || f.spec)} ${esc(f.op)} ${f.value.toLocaleString()} ${esc(REG.spec_labels[f.spec]?.unit || '')}, part is ${f.actual.toLocaleString()} ${esc(REG.spec_labels[f.spec]?.unit || '')}`).join('<br>')}</div>`;
+      } else if (ev.status === 'unknown') fit = `<span class="badge warn">Unverified for ${esc(mName)}</span>`;
+    }
+    const status = p.status === 'nrnd' ? '<span class="badge bad">NRND</span>' : p.status === 'eol' ? '<span class="badge bad">EOL</span>' : '';
+    const specs = Object.entries(p.specs || {}).map(([k, v]) => {
+      const l = REG.spec_labels[k] || { label: k, unit: '' };
+      return `<span>${esc(l.label)} <b>${esc(typeof v === 'number' ? v.toLocaleString() : v)}${l.unit ? ' ' + esc(l.unit) : ''}</b></span>`;
+    });
+    if (p.supply_v) specs.push(`<span>Supply <b>${p.supply_v[0] === p.supply_v[1] ? p.supply_v[0] : p.supply_v.join('–')} V</b></span>`);
+    const chips = [...(p.interfaces || []), ...(p.highlights || [])].map(t => `<span class="chip">${esc(t)}</span>`).join('');
+    const art = p.image ? `<img src="${esc(safeUrl(p.image))}" alt="${esc(p.name)}" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(window.__glyph('${esc(p.id)}')))">` : glyph(p);
+    const breakouts = (p.breakouts || []).length
+      ? p.breakouts.map(b => `<a class="btn" href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener">Breakout: ${esc(b.name)}</a>`).join('')
+      : '<span class="btn disabled">No off-the-shelf breakout</span>';
+    return `<article class="card ${ev?.status === 'fail' ? 'fails' : ''}" id="part-${esc(p.id)}">
+      <div class="art">${art}</div>
+      <div>
+        <h3>${esc(p.name)} ${status} ${fit}</h3>
+        <div class="mfr">${esc(p.manufacturer)}</div>
+        <p class="summary">${esc(p.summary)}</p>
+        ${fitCallout}
+        ${p.status_note ? `<div class="callout">${esc(p.status_note)}</div>` : ''}
+        ${p.notes ? `<div class="callout">${esc(p.notes)}</div>` : ''}
+        ${p.axp_heritage ? `<div class="callout ok">AXP heritage: ${esc(p.axp_heritage)}</div>` : ''}
+        <div class="chips">${chips}</div>
+        ${specs.length ? `<div class="specs">${specs.join('')}</div>` : ''}
+        <div class="actions">
+          <a class="btn primary" href="${esc(safeUrl(p.datasheet))}" target="_blank" rel="noopener">Datasheet</a>
+          ${breakouts}
+          ${driverLinks(p)}
+          <label><input type="checkbox" data-compare="${esc(p.id)}" ${state.compare.has(p.id) ? 'checked' : ''}> Compare</label>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function renderMain() {
+    const cat = REG.categories.find(c => c.id === state.cat) || REG.categories[0];
+    const searching = !!state.q;
+    let parts = REG.parts.filter(p => (searching || p.category === cat.id) && matchesQuery(p));
+    if (state.hideFails && state.mission) parts = parts.filter(p => evaluate(p)?.status !== 'fail');
+
+    const m = REG.missions[state.mission];
+    const reqs = m ? m.requirements.filter(r => r.category === '*' || r.category === cat.id || searching) : [];
+    const reqBox = m ? `<div class="reqs"><b>${esc(m.name)}</b> · ${esc(m.note)}${reqs.length ? '<ul>' + reqs.map(r =>
+      `<li>${esc(r.why)} <code>${esc(REG.spec_labels[r.spec]?.label || r.spec)} ${esc(r.op)} ${r.value.toLocaleString()} ${esc(REG.spec_labels[r.spec]?.unit || '')}</code></li>`).join('') + '</ul>' : ' No requirements set for this category.'}</div>` : '';
+
+    $('#main').innerHTML = `
+      <div class="cat-head"><h1>${searching ? `Search: “${esc(state.q)}”` : esc(cat.name)}</h1>${!searching && cat.note ? `<span class="note">${esc(cat.note)}</span>` : ''}</div>
+      ${reqBox}
+      <div class="list">${parts.length ? parts.map(card).join('') : '<div class="empty">No parts match. Add one to <code>sensors.json</code>.</div>'}</div>`;
+  }
+
+  function renderTray() {
+    const n = state.compare.size;
+    $('#tray').classList.toggle('show', n > 0);
+    $('#trayText').textContent = `${n} selected${n > 3 ? ' (max 3)' : ''}`;
+    $('#compareBtn').disabled = n < 2 || n > 3;
+  }
+
+  function renderCompare() {
+    const ps = [...state.compare].map(id => REG.parts.find(p => p.id === id)).filter(Boolean);
+    const keys = [...new Set(ps.flatMap(p => Object.keys(p.specs || {})))];
+    const row = (label, f) => `<tr><th>${esc(label)}</th>${ps.map(p => `<td>${f(p)}</td>`).join('')}</tr>`;
+    $('#dlgBody').innerHTML = `<table>
+      <tr><th></th>${ps.map(p => `<th style="color:var(--text)">${esc(p.name)}</th>`).join('')}</tr>
+      ${row('Manufacturer', p => esc(p.manufacturer))}
+      ${row('Category', p => esc(REG.categories.find(c => c.id === p.category)?.name))}
+      ${row('Package', p => esc(p.package?.type || '–'))}
+      ${row('Interfaces', p => esc((p.interfaces || []).join(', ')))}
+      ${row('Supply', p => p.supply_v ? esc(p.supply_v.join('–') + ' V') : '–')}
+      ${keys.map(k => row(`${REG.spec_labels[k]?.label || k}${REG.spec_labels[k]?.unit ? ' (' + REG.spec_labels[k].unit + ')' : ''}`, p => p.specs?.[k] ?? '–')).join('')}
+      ${state.mission ? row(`Fit: ${REG.missions[state.mission].name}`, p => ({ pass: '✔ fits', fail: '✘ out of spec', unknown: '? unverified', na: '–' })[evaluate(p).status]) : ''}
+      ${row('Kernel driver', p => (DRV.drivers?.[p.id] || []).length ? '✔' : '–')}
+    </table>`;
+    $('#dlg').showModal();
+  }
+
+  function render() { renderNav(); renderMain(); renderTray(); writeHash(); }
+
+  // ---------- events ----------
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-cat]');
+    if (c) { state.cat = c.dataset.cat; state.q = ''; $('#search').value = ''; render(); $('#main').scrollTop = 0; return; }
+    const m = e.target.closest('[data-mission]');
+    if (m) {
+      state.mission = m.dataset.mission;
+      document.querySelectorAll('[data-mission]').forEach(b => b.setAttribute('aria-pressed', b === m));
+      render();
+    }
+  });
+  document.addEventListener('change', e => {
+    if (e.target.matches('[data-compare]')) {
+      const id = e.target.dataset.compare;
+      e.target.checked ? state.compare.add(id) : state.compare.delete(id);
+      renderTray();
+    }
+    if (e.target.id === 'hideFails') { state.hideFails = e.target.checked; renderMain(); }
+  });
+  $('#search').addEventListener('input', e => { state.q = e.target.value.trim(); renderMain(); writeHash(); });
+  $('#compareBtn').addEventListener('click', renderCompare);
+  $('#clearBtn').addEventListener('click', () => { state.compare.clear(); renderMain(); renderTray(); });
+  $('#dlgClose').addEventListener('click', () => $('#dlg').close());
+
+  // ---------- boot ----------
+  async function boot() {
+    try {
+      const r = await fetch('sensors.json', { cache: 'no-cache' });
+      if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+      REG = await r.json();
+    } catch (err) {
+      $('#main').innerHTML = `<div class="empty">Couldn't load <code>sensors.json</code> (${esc(err.message)}).<br>
+        Browsers block fetch() from <code>file://</code> pages: serve the folder (<code>python -m http.server</code>) or open the GitHub Pages site.</div>`;
+      return;
+    }
+    try {
+      const r = await fetch('drivers.json', { cache: 'no-cache' });
+      if (r.ok) DRV = await r.json();
+    } catch { /* driver links are optional */ }
+    window.__glyph = id => glyph(REG.parts.find(p => p.id === id));
+    $('#regver').textContent = `registry v${REG.version}`;
+    readHash();
+    if (!REG.categories.some(c => c.id === state.cat)) state.cat = REG.categories[0].id;
+    if (!REG.missions[state.mission]) state.mission = '';
+    document.querySelectorAll('[data-mission]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mission === state.mission));
+    $('#search').value = state.q;
+    render();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

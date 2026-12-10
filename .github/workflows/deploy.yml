@@ -1,0 +1,83 @@
+# Builds and publishes the sensor picker to GitHub Pages.
+#
+# Runs on every push to main, nightly, by hand, and when flight_kernel
+# sends a "kernel-updated" repository_dispatch (see docs/kernel-notify.yml).
+# Each run re-scans flight_kernel for "@axp-sensor <id>" tags, so the
+# driver links on the site always point at the kernel's current main.
+#
+# One-time setup:
+#   Settings -> Pages -> Source: "GitHub Actions"
+#   Settings -> Secrets -> Actions -> KERNEL_READ_TOKEN
+#     (fine-grained PAT with read-only "Contents" on flight_kernel)
+
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "43 8 * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [kernel-updated]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate registry
+        run: node tools/validate.mjs sensors.json
+
+      - name: Check out flight_kernel
+        id: kernel
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: UNL-Aerospace-Experimental-Payloads/flight_kernel
+          ref: main
+          token: ${{ secrets.KERNEL_READ_TOKEN }}
+          path: .kernel
+          fetch-depth: 1
+
+      - name: Scan kernel for driver tags
+        if: steps.kernel.outcome == 'success'
+        run: node tools/scan-drivers.mjs .kernel sensors.json > drivers.json
+
+      - name: Note missing kernel access
+        if: steps.kernel.outcome != 'success'
+        run: echo "::warning::Couldn't check out flight_kernel (is KERNEL_READ_TOKEN set?). Publishing the committed drivers.json."
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp index.html sensors.json drivers.json _site/
+          cp -r img _site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

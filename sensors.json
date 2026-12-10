@@ -1,0 +1,482 @@
+{
+  "version": 1,
+  "kernel": {
+    "repo": "UNL-Aerospace-Experimental-Payloads/flight_kernel",
+    "branch": "main",
+    "tag": "@axp-sensor"
+  },
+  "categories": [
+    { "id": "barometer",    "name": "Barometers",       "icon": "gauge" },
+    { "id": "imu",          "name": "IMUs",             "icon": "axes" },
+    { "id": "thermocouple", "name": "Thermocouples",    "icon": "thermo" },
+    { "id": "sun",          "name": "Sun angle",        "icon": "sun" },
+    { "id": "humidity",     "name": "Humidity",         "icon": "drop" },
+    { "id": "gnss",         "name": "GPS / GNSS",       "icon": "sat" },
+    { "id": "radio",        "name": "Transmitters",     "icon": "antenna" },
+    { "id": "power",        "name": "Buck converters",  "icon": "bolt", "note": "Power system parts, not sensors" }
+  ],
+  "spec_labels": {
+    "pressure_min_hpa": { "label": "Min pressure",     "unit": "hPa" },
+    "pressure_max_hpa": { "label": "Max pressure",     "unit": "hPa" },
+    "temp_min_c":       { "label": "Min operating T",  "unit": "°C" },
+    "temp_max_c":       { "label": "Max operating T",  "unit": "°C" },
+    "accel_max_g":      { "label": "Max accel range",  "unit": "g" },
+    "gyro_max_dps":     { "label": "Max gyro range",   "unit": "dps" },
+    "rh_accuracy_pct":  { "label": "RH accuracy (typ)", "unit": "%RH" },
+    "alt_max_m":        { "label": "Max altitude",     "unit": "m" },
+    "vel_max_ms":       { "label": "Max velocity",     "unit": "m/s" },
+    "tx_power_dbm":     { "label": "TX power",         "unit": "dBm" },
+    "vin_min_v":        { "label": "Min input",        "unit": "V" },
+    "vin_max_v":        { "label": "Max input",        "unit": "V" },
+    "vout_v":           { "label": "Output",           "unit": "V" },
+    "iout_max_a":       { "label": "Max output current", "unit": "A" },
+    "fov_deg":          { "label": "Field of view (±)", "unit": "°" },
+    "mass_g":           { "label": "Mass",             "unit": "g" }
+  },
+  "missions": {
+    "hab": {
+      "name": "High-altitude balloon",
+      "note": "Default limits for a ~30 km float. Edit these in sensors.json to match your flight.",
+      "requirements": [
+        { "category": "barometer", "spec": "pressure_min_hpa", "op": "<=", "value": 10,    "why": "Rated down to float pressure (~10 hPa at ~30 km)" },
+        { "category": "gnss",      "spec": "alt_max_m",        "op": ">=", "value": 40000, "why": "Keeps a fix above the 18 km consumer GPS limit" },
+        { "category": "*",         "spec": "temp_min_c",       "op": "<=", "value": -40,   "why": "Survives a cold payload at the tropopause" }
+      ]
+    },
+    "rocket": {
+      "name": "Sounding rocket",
+      "note": "Placeholder limits. Replace them with numbers from your vehicle's user guide.",
+      "requirements": [
+        { "category": "imu",  "spec": "accel_max_g", "op": ">=", "value": 30,     "why": "Doesn't clip during boost (set from the vehicle's g-load spec)" },
+        { "category": "gnss", "spec": "vel_max_ms",  "op": ">=", "value": 1500,   "why": "Keeps a fix at boost velocity" },
+        { "category": "gnss", "spec": "alt_max_m",   "op": ">=", "value": 160000, "why": "Keeps a fix through apogee" }
+      ]
+    }
+  },
+  "parts": [
+    {
+      "id": "bmp280",
+      "name": "BMP280",
+      "category": "barometer",
+      "manufacturer": "Bosch Sensortec",
+      "kind": "chip",
+      "package": { "type": "LGA-8", "dims_mm": [2.0, 2.5, 0.95] },
+      "summary": "The cheapest, most cloned Bosch barometer, with a library for every platform. Use it for ground tests or low-altitude legs: it is only rated to 300 hPa and is noisier than the BMP3xx parts.",
+      "datasheet": "https://bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp280",
+      "breakouts": [
+        { "name": "Adafruit BMP280 (#2651)", "url": "https://www.adafruit.com/product/2651" }
+      ],
+      "interfaces": ["I2C", "SPI"],
+      "supply_v": [1.71, 3.6],
+      "specs": { "pressure_min_hpa": 300, "pressure_max_hpa": 1100, "temp_min_c": -40, "temp_max_c": 85 },
+      "highlights": ["±0.12 hPa relative (±1 m)", "8-pin LGA"],
+      "status": "active"
+    },
+    {
+      "id": "bmp388",
+      "name": "BMP388",
+      "category": "barometer",
+      "manufacturer": "Bosch Sensortec",
+      "kind": "chip",
+      "package": { "type": "LGA-10", "dims_mm": [2.0, 2.0, 0.75] },
+      "summary": "Previous-generation BMP3xx with a FIFO and data-ready interrupt, so the Teensy can batch reads instead of polling. Choose it when you already have boards or driver code for it; otherwise the BMP390 is the pin-compatible upgrade.",
+      "datasheet": "https://cdn.sparkfun.com/assets/3/a/e/0/5/BST-BMP388-DS001.pdf",
+      "breakouts": [
+        { "name": "Adafruit BMP388 (#3966)", "url": "https://www.adafruit.com/product/3966" }
+      ],
+      "interfaces": ["I2C", "SPI"],
+      "specs": { "pressure_min_hpa": 300, "pressure_max_hpa": 1250, "temp_min_c": -40, "temp_max_c": 85 },
+      "highlights": ["±50 Pa absolute (typ)", "FIFO"],
+      "status": "active"
+    },
+    {
+      "id": "bmp390",
+      "name": "BMP390",
+      "category": "barometer",
+      "manufacturer": "Bosch Sensortec",
+      "kind": "chip",
+      "package": { "type": "LGA-10", "dims_mm": [2.0, 2.0, 0.75] },
+      "summary": "Bosch's lowest-noise barometer (±3 Pa relative, up to 200 Hz) in a 2×2 mm package, ideal for catching small altitude changes. It is only specified down to 300 hPa (~9 km), so pair it with an MS5611 if you need trustworthy balloon data above that.",
+      "datasheet": "https://bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp390",
+      "breakouts": [
+        { "name": "Adafruit BMP390 (#4816)", "url": "https://www.adafruit.com/product/4816" }
+      ],
+      "interfaces": ["I2C", "SPI"],
+      "supply_v": [1.65, 3.6],
+      "specs": { "pressure_min_hpa": 300, "pressure_max_hpa": 1250, "temp_min_c": -40, "temp_max_c": 85 },
+      "highlights": ["±3 Pa relative", "200 Hz max", "3.2 µA @ 1 Hz"],
+      "status": "active"
+    },
+    {
+      "id": "ms5611",
+      "name": "MS5611-01BA03",
+      "category": "barometer",
+      "manufacturer": "TE Connectivity",
+      "kind": "chip",
+      "package": { "type": "QFN-8 w/ cap", "dims_mm": [5.0, 3.0, 1.0] },
+      "summary": "Rated all the way down to 10 mbar, which covers a typical balloon float near 30 km, and it has long HAB and rocketry heritage. The trade-off is driver work: a two-step 24-bit conversion plus the PROM calibration math.",
+      "datasheet": "https://www.te.com/commerce/DocumentDelivery/DDEController?Action=showdoc&DocId=Data+Sheet%7FMS5611-01BA03%7FB3%7Fpdf%7FEnglish%7FENG_DS_MS5611-01BA03_B3.pdf%7FMS561101BA03-00",
+      "breakouts": [
+        { "name": "MikroE Altitude 6 Click", "url": "https://www.digikey.com/en/products/detail/mikroelektronika/MIKROE-4903/16182509" },
+        { "name": "Smart Prototyping MS5611 breakout", "url": "https://www.smart-prototyping.com/MS5611-Air-Pressure-Sensor-Breakout-Board-SPI-or-I2C" }
+      ],
+      "interfaces": ["I2C", "SPI"],
+      "supply_v": [1.8, 3.6],
+      "specs": { "pressure_min_hpa": 10, "pressure_max_hpa": 1200, "temp_min_c": -40, "temp_max_c": 85 },
+      "highlights": ["10 cm resolution", "24-bit ΔΣ ADC", "Stainless cap"],
+      "notes": "Cheap 'GY-63' clones are common; buy from a known vendor for flight hardware.",
+      "status": "active"
+    },
+    {
+      "id": "icm20948",
+      "name": "ICM-20948",
+      "category": "imu",
+      "manufacturer": "TDK InvenSense",
+      "kind": "chip",
+      "package": { "type": "QFN-24", "dims_mm": [3.0, 3.0, 1.0] },
+      "summary": "One chip gives you an accelerometer, gyro and magnetometer, so it is the easy pick for attitude on a balloon. The accelerometer tops out at ±16 g and TDK lists the part as not recommended for new designs, so avoid it for rocket boost and plan a replacement.",
+      "datasheet": "https://invensense.tdk.com/wp-content/uploads/2016/06/DS-000189-ICM-20948-v1.3.pdf",
+      "breakouts": [
+        { "name": "SparkFun 9DoF ICM-20948 (SEN-15335)", "url": "https://www.sparkfun.com/sparkfun-9dof-imu-breakout-icm-20948-qwiic.html" },
+        { "name": "Adafruit ICM-20948 (#4554)", "url": "https://www.adafruit.com/product/4554" }
+      ],
+      "interfaces": ["I2C", "SPI"],
+      "supply_v": [1.95, 3.6],
+      "specs": { "accel_max_g": 16, "gyro_max_dps": 2000, "temp_min_c": -40, "temp_max_c": 85 },
+      "highlights": ["9-axis (AK09916 mag)", "On-chip DMP"],
+      "status": "nrnd",
+      "status_note": "Not For New Designs (DigiKey/TDK). The AK09916 magnetometer die is being discontinued."
+    },
+    {
+      "id": "lsm6dsv320x",
+      "name": "LSM6DSV320X",
+      "category": "imu",
+      "manufacturer": "STMicroelectronics",
+      "kind": "chip",
+      "package": { "type": "LGA-14", "dims_mm": [3.0, 2.5, 0.83] },
+      "summary": "A second accelerometer channel reads up to ±320 g alongside the low-noise ±16 g channel, so one IMU captures both a rocket's boost and fine motion. There is no magnetometer and breakouts are scarce (ST's DIL24 adapter), so plan to put it on your own PCB.",
+      "datasheet": "https://www.st.com/resource/en/datasheet/lsm6dsv320x.pdf",
+      "breakouts": [
+        { "name": "ST STEVAL-MKI251A (DIL24 adapter)", "url": "https://www.st.com/en/evaluation-tools/steval-mki251a.html" }
+      ],
+      "interfaces": ["I2C", "SPI", "I3C"],
+      "specs": { "accel_max_g": 320, "gyro_max_dps": 4000 },
+      "highlights": ["Dual accel: ±16 g + ±320 g", "4.5 KB FIFO", "Sensor-fusion block"],
+      "status": "active"
+    },
+    {
+      "id": "max31855",
+      "name": "MAX31855",
+      "category": "thermocouple",
+      "manufacturer": "Analog Devices (Maxim)",
+      "kind": "chip",
+      "package": { "type": "SOIC-8", "dims_mm": [4.9, 3.9, 1.5] },
+      "summary": "The simplest thermocouple chip: clock out 32 bits over SPI and you get a cold-junction-compensated temperature plus fault flags. Each part number supports one thermocouple type (the common breakout is K-type) and nothing is configurable, which makes it hard to get wrong.",
+      "datasheet": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX31855.pdf",
+      "breakouts": [
+        { "name": "Adafruit MAX31855K (#269)", "url": "https://www.adafruit.com/product/269" }
+      ],
+      "interfaces": ["SPI (read-only)"],
+      "specs": {},
+      "highlights": ["Read-only SPI", "Open/short fault bits"],
+      "status": "active"
+    },
+    {
+      "id": "max31856",
+      "name": "MAX31856",
+      "category": "thermocouple",
+      "manufacturer": "Analog Devices (Maxim)",
+      "kind": "chip",
+      "package": { "type": "TSSOP-14", "dims_mm": [5.0, 4.4, 1.1] },
+      "summary": "Handles any common thermocouple type (K, J, N, R, S, T, E, B) and adds 50/60 Hz noise rejection, fault thresholds and higher resolution. Choose it over the MAX31855 when you need a type other than K or want alarms, at the cost of a few config registers.",
+      "datasheet": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX31856.pdf",
+      "breakouts": [
+        { "name": "Adafruit MAX31856 (#3263)", "url": "https://www.adafruit.com/product/3263" }
+      ],
+      "interfaces": ["SPI"],
+      "specs": {},
+      "highlights": ["8 thermocouple types", "Fault/threshold alerts"],
+      "status": "active"
+    },
+    {
+      "id": "mcp9600",
+      "name": "MCP9600",
+      "category": "thermocouple",
+      "manufacturer": "Microchip",
+      "kind": "chip",
+      "package": { "type": "MQFN-20", "dims_mm": [5.0, 5.0, 0.9] },
+      "summary": "Uses I2C instead of SPI, with up to eight addresses, so several thermocouples can share two wires and no chip selects. Its ±1.5 °C maximum error is fine for structure and battery temperatures, and it supports K, J, T, N, S, E, B and R types.",
+      "datasheet": "https://www.microchip.com/content/dam/mchp/documents/OTH/ProductDocuments/DataSheets/MCP960X-Data-Sheet-20005426.pdf",
+      "breakouts": [
+        { "name": "Adafruit MCP9600 (#4101)", "url": "https://www.adafruit.com/product/4101" }
+      ],
+      "interfaces": ["I2C"],
+      "specs": {},
+      "highlights": ["±1.5 °C max", "Alert pins"],
+      "status": "active"
+    },
+    {
+      "id": "nanossoc-a60",
+      "name": "nanoSSOC-A60",
+      "category": "sun",
+      "manufacturer": "Solar MEMS",
+      "kind": "module",
+      "package": { "type": "Sensor module", "dims_mm": [27.4, 14.0, 5.9] },
+      "summary": "A flight-proven two-axis sun sensor (±60° field of view, 0.5° accuracy) that mounts in CubeSat structures and only needs four ADC channels. At roughly €2,500 it is for missions where sun angle is a primary measurement, not housekeeping.",
+      "datasheet": "https://www.cubesatshop.com/wp-content/uploads/2016/06/NSA60-03-MAN-111-Technical-Specifications.pdf",
+      "breakouts": [
+        { "name": "CubeSatShop listing", "url": "https://www.cubesatshop.com/product/nano-ssoc-a60-analog-sun-sensor/" }
+      ],
+      "interfaces": ["4× analog"],
+      "supply_v": [3.3, 5.0],
+      "specs": { "fov_deg": 60, "temp_min_c": -30, "temp_max_c": 85, "mass_g": 4 },
+      "highlights": ["0.5° (3σ)", "> 100 krad TID", "< 2 mA"],
+      "status": "active"
+    },
+    {
+      "id": "qp50-6-sd2",
+      "name": "QP50-6-SD2",
+      "category": "sun",
+      "manufacturer": "First Sensor (Pacific Silicon Sensor)",
+      "kind": "module",
+      "package": { "type": "Quad PD module" },
+      "summary": "A quadrant photodiode with built-in sum and difference amplifiers, so you read X and Y sun-offset voltages directly once you add a pinhole or square mask. It is characterised on ±15 V supplies and rated only 0–70 °C, so it needs a bipolar rail and must be kept warm.",
+      "datasheet": "https://www.mouser.com/datasheet/2/313/QP50_6_42u_SD2_5000010-2322205.pdf",
+      "breakouts": [],
+      "interfaces": ["3× analog (X, Y, sum)"],
+      "specs": { "temp_min_c": 0, "temp_max_c": 70 },
+      "highlights": ["Sum + difference outputs", "DIY mask = DIY FOV"],
+      "status": "active"
+    },
+    {
+      "id": "bpw34-css",
+      "name": "BPW34 coarse sun sensor array",
+      "category": "sun",
+      "manufacturer": "Vishay",
+      "kind": "chip",
+      "package": { "type": "DIL-2 photodiode", "dims_mm": [5.4, 4.3, 3.2] },
+      "summary": "At well under a dollar each, put one photodiode on each payload face and solve for a coarse sun vector from their cosine response. Expect degree-level accuracy, not tenths, but it is cheap, rugged and easy to calibrate in real sunlight.",
+      "datasheet": "https://www.vishay.com/en/product/81521/",
+      "breakouts": [],
+      "interfaces": ["Analog (TIA/ADC per diode)"],
+      "specs": { "fov_deg": 65 },
+      "highlights": ["7.5 mm² active area", "430–1100 nm"],
+      "notes": "Half-sensitivity angle is ±65°. Read each diode through a transimpedance amp or a shunt resistor into an ADC channel.",
+      "status": "active"
+    },
+    {
+      "id": "sht45",
+      "name": "SHT45",
+      "category": "humidity",
+      "manufacturer": "Sensirion",
+      "kind": "chip",
+      "package": { "type": "DFN-4", "dims_mm": [1.5, 1.5, 0.5] },
+      "summary": "Sensirion's most accurate humidity sensor (±1.0 %RH, ±0.1 °C typical) with a built-in heater to drive off condensation. Buy the PTFE-membrane variant for flight so dust and water can't reach the sensing element.",
+      "datasheet": "https://sensirion.com/products/catalog/SHT45/",
+      "breakouts": [
+        { "name": "Adafruit SHT45 (#5665)", "url": "https://www.adafruit.com/product/5665" }
+      ],
+      "interfaces": ["I2C"],
+      "specs": { "rh_accuracy_pct": 1.0 },
+      "highlights": ["±0.1 °C typ", "On-chip heater", "PTFE option"],
+      "status": "active"
+    },
+    {
+      "id": "hdc3022",
+      "name": "HDC3022",
+      "category": "humidity",
+      "manufacturer": "Texas Instruments",
+      "kind": "chip",
+      "package": { "type": "WSON-8", "dims_mm": [2.5, 2.5, 0.8] },
+      "summary": "±0.5 %RH typical behind a permanent IP67 PTFE filter, rated −40 to 125 °C, with four I2C addresses so several can share a bus. A strong pick for an external probe that will see condensation on ascent.",
+      "datasheet": "https://www.ti.com/product/HDC3022",
+      "breakouts": [
+        { "name": "Adafruit HDC3022 (#5989)", "url": "https://www.adafruit.com/product/5989" }
+      ],
+      "interfaces": ["I2C"],
+      "supply_v": [1.62, 5.5],
+      "specs": { "rh_accuracy_pct": 0.5, "temp_min_c": -40, "temp_max_c": 125 },
+      "highlights": ["IP67 PTFE filter", "Heater", "NIST traceable"],
+      "status": "active"
+    },
+    {
+      "id": "bme280",
+      "name": "BME280",
+      "category": "humidity",
+      "manufacturer": "Bosch Sensortec",
+      "kind": "chip",
+      "package": { "type": "LGA-8", "dims_mm": [2.5, 2.5, 0.93] },
+      "summary": "Pressure, temperature and humidity in one part, the cheapest way to get all three on a board. Its humidity is less accurate than the SHT45 or HDC3022 and its pressure range stops at 300 hPa, so treat it as a housekeeping sensor.",
+      "datasheet": "https://cdn.sparkfun.com/assets/5/3/0/f/7/BME280_Datasheet.pdf",
+      "breakouts": [
+        { "name": "Adafruit BME280 (#2652)", "url": "https://www.adafruit.com/product/2652" }
+      ],
+      "interfaces": ["I2C", "SPI"],
+      "specs": { "pressure_min_hpa": 300, "pressure_max_hpa": 1100, "temp_min_c": -40, "temp_max_c": 85 },
+      "highlights": ["P + T + RH", "3.6 µA @ 1 Hz"],
+      "status": "active"
+    },
+    {
+      "id": "max-m10s",
+      "name": "MAX-M10S",
+      "category": "gnss",
+      "manufacturer": "u-blox",
+      "kind": "module",
+      "package": { "type": "LCC module", "dims_mm": [10.1, 9.7, 2.5] },
+      "summary": "u-blox M10 receiver rated to 80 km altitude at under 25 mW, which makes it the default balloon tracker. Set an Airborne dynamic model in your driver; its 500 m/s velocity limit rules it out for tracking a sounding rocket's boost.",
+      "datasheet": "https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf",
+      "breakouts": [
+        { "name": "SparkFun MAX-M10S (GPS-18037)", "url": "https://www.sparkfun.com/sparkfun-gnss-receiver-breakout-max-m10s-qwiic.html" }
+      ],
+      "interfaces": ["UART", "I2C"],
+      "specs": { "alt_max_m": 80000, "vel_max_ms": 500 },
+      "highlights": ["4 constellations", "< 25 mW tracking"],
+      "status": "active"
+    },
+    {
+      "id": "neo-m9n",
+      "name": "NEO-M9N",
+      "category": "gnss",
+      "manufacturer": "u-blox",
+      "kind": "module",
+      "package": { "type": "LCC module", "dims_mm": [16.0, 12.2, 2.4] },
+      "summary": "Larger u-blox M9 module with flash, often found on SparkFun boards already on the shelf. Users have reported losing lock around 12.5 km with default settings, so configure an Airborne dynamic model and verify it before flight.",
+      "datasheet": "https://www.u-blox.com/en/product/neo-m9n-module",
+      "breakouts": [
+        { "name": "SparkFun NEO-M9N SMA (GPS-17285)", "url": "https://www.sparkfun.com/sparkfun-gps-breakout-neo-m9n-sma-qwiic.html" },
+        { "name": "SparkFun NEO-M9N chip antenna (GPS-15733)", "url": "https://www.sparkfun.com/sparkfun-gps-breakout-neo-m9n-chip-antenna-qwiic.html" }
+      ],
+      "interfaces": ["UART", "I2C", "SPI", "USB"],
+      "supply_v": [2.7, 3.6],
+      "specs": {},
+      "highlights": ["Flash (firmware updates)", "RTC backup battery on SparkFun board"],
+      "notes": "Altitude/velocity limits not entered yet: copy them from the datasheet's operational limits table.",
+      "status": "active"
+    },
+    {
+      "id": "rfm95w",
+      "name": "RFM95W (SX1276)",
+      "category": "radio",
+      "manufacturer": "HopeRF",
+      "kind": "module",
+      "package": { "type": "RF module", "dims_mm": [16, 16, 2] },
+      "summary": "SX1276 LoRa module with +20 dBm output and mature Arduino libraries, the standard pick for a balloon downlink to a LoRa ground station. It is older than the SX1262, with slightly less output power and higher receive current.",
+      "datasheet": "https://learn.adafruit.com/products/3072/guides",
+      "breakouts": [
+        { "name": "Adafruit RFM95W 868/915 MHz (#3072)", "url": "https://www.adafruit.com/product/3072" }
+      ],
+      "interfaces": ["SPI"],
+      "specs": { "tx_power_dbm": 20 },
+      "highlights": ["LoRa", "868/915 MHz", "RadioHead / RadioLib"],
+      "status": "active"
+    },
+    {
+      "id": "sx1262",
+      "name": "SX1262",
+      "category": "radio",
+      "manufacturer": "Semtech",
+      "kind": "chip",
+      "package": { "type": "QFN-24", "dims_mm": [4.0, 4.0, 0.9] },
+      "summary": "Semtech's newer LoRa transceiver: +22 dBm, −148 dBm sensitivity and 4.6 mA receive current across 150–960 MHz. Prefer it over the RFM95W on new boards; modules differ in TCXO and RF-switch wiring, so check yours against RadioLib's settings.",
+      "datasheet": "https://www.semtech.com/products/wireless-rf/lora-connect/sx1262",
+      "breakouts": [
+        { "name": "Seeed Wio-SX1262 module", "url": "https://wiki.seeedstudio.com/wio_sx1262/" }
+      ],
+      "interfaces": ["SPI"],
+      "supply_v": [1.8, 3.7],
+      "specs": { "tx_power_dbm": 22 },
+      "highlights": ["−148 dBm sensitivity", "LoRa + FSK"],
+      "status": "active"
+    },
+    {
+      "id": "hx1",
+      "name": "Radiometrix HX1",
+      "category": "radio",
+      "manufacturer": "Radiometrix",
+      "kind": "module",
+      "package": { "type": "SIL module", "dims_mm": [43, 15, 5] },
+      "summary": "A 300 mW transmitter fixed on 144.390 MHz, so position reports go through the public APRS network and appear on aprs.fi without your own ground station. It needs an amateur radio license to operate, and SparkFun has retired its listing, so order direct from Radiometrix.",
+      "datasheet": "https://www.radiometrix.com/datasheets/hx1.pdf",
+      "breakouts": [
+        { "name": "Radiometrix product page", "url": "https://radiometrix.com/product/hx1" }
+      ],
+      "interfaces": ["TXD (AFSK audio)", "EN"],
+      "supply_v": [5.0, 5.0],
+      "specs": {},
+      "highlights": ["APRS 144.390 MHz (NA)", "300 mW", "140 mA TX"],
+      "status": "active",
+      "status_note": "SparkFun breakout WRL-14740 retired."
+    },
+    {
+      "id": "rockblock-9603",
+      "name": "RockBLOCK 9603",
+      "category": "radio",
+      "manufacturer": "Ground Control (Rock Seven)",
+      "kind": "module",
+      "package": { "type": "Modem + patch", "dims_mm": [45, 45, 15] },
+      "summary": "Two-way Iridium short-burst messaging from anywhere with a view of the sky, so you still get position after the balloon lands out of LoRa range. It weighs 36 g, draws up to 450 mA, and needs a paid line rental plus message credits.",
+      "datasheet": "https://www.groundcontrol.com/wp-content/uploads/2026/07/RockBLOCK-9603-Data-Sheet.pdf",
+      "breakouts": [
+        { "name": "Ground Control product page", "url": "https://www.groundcontrol.com/product/rockblock-9603/" },
+        { "name": "SparkFun RockBLOCK 9603N (WRL-14498)", "url": "https://www.sparkfun.com/rockblock-9603n-iridium-satcomm-module.html" }
+      ],
+      "interfaces": ["UART"],
+      "supply_v": [5.0, 5.0],
+      "specs": { "temp_min_c": -40, "temp_max_c": 85, "mass_g": 36 },
+      "highlights": ["Iridium SBD", "Global coverage", "450 mA peak"],
+      "status": "active"
+    },
+    {
+      "id": "d24v10f3",
+      "name": "Pololu D24V10F3",
+      "category": "power",
+      "manufacturer": "Pololu (ISL85410)",
+      "kind": "module",
+      "package": { "type": "Module", "dims_mm": [12.7, 17.8, 3.6] },
+      "summary": "A tiny (0.5″×0.7″, 1 g) 3.3 V, 1 A synchronous buck that accepts up to 36 V in. The 1 A limit makes it a logic and sensor rail, not a radio or heater rail.",
+      "datasheet": "https://www.pololu.com/product/2830",
+      "breakouts": [
+        { "name": "Pololu #2830", "url": "https://www.pololu.com/product/2830" }
+      ],
+      "interfaces": ["VIN / GND / VOUT / EN"],
+      "specs": { "vin_min_v": 3.4, "vin_max_v": 36, "vout_v": 3.3, "iout_max_a": 1, "mass_g": 1.0 },
+      "highlights": ["Short-circuit + thermal protection"],
+      "axp_heritage": "Used as the 3.3 V rail on the RockSat impedance spectroscopy payload.",
+      "status": "active"
+    },
+    {
+      "id": "d36v28f5",
+      "name": "Pololu D36V28F5",
+      "category": "power",
+      "manufacturer": "Pololu",
+      "kind": "module",
+      "package": { "type": "Module", "dims_mm": [17.8, 20.3, 8.8] },
+      "summary": "5 V at up to 3.2 A from inputs as high as 50 V, with reverse-voltage protection and a power-good pin. Use it for radios, Iridium modems or anything else with large transmit bursts.",
+      "datasheet": "https://www.pololu.com/product/3782",
+      "breakouts": [
+        { "name": "Pololu #3782", "url": "https://www.pololu.com/product/3782" }
+      ],
+      "interfaces": ["VIN / GND / VOUT / EN / PG"],
+      "specs": { "vin_min_v": 5.3, "vin_max_v": 50, "vout_v": 5, "iout_max_a": 3.2, "mass_g": 3.3 },
+      "highlights": ["Reverse protection to −40 V", "Power-good output"],
+      "status": "active"
+    },
+    {
+      "id": "tps62130",
+      "name": "TPS62130",
+      "category": "power",
+      "manufacturer": "Texas Instruments",
+      "kind": "chip",
+      "package": { "type": "VQFN-16", "dims_mm": [3.0, 3.0, 1.0] },
+      "summary": "A 3 A buck IC in a 3×3 mm QFN for when the power system lives on your own PCB instead of a module. Its 2.5 MHz switching allows small inductors, but you own the layout, so start from TI's EVM.",
+      "datasheet": "https://www.ti.com/product/TPS62130",
+      "breakouts": [
+        { "name": "TI TPS62130EVM-505", "url": "https://www.ti.com/product/TPS62130" }
+      ],
+      "interfaces": ["EN / PG / SS"],
+      "specs": { "vin_min_v": 3, "vin_max_v": 17, "iout_max_a": 3 },
+      "highlights": ["0.9–6 V adjustable out", "DCS-Control"],
+      "status": "active"
+    }
+  ]
+}

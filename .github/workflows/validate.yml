@@ -1,0 +1,16 @@
+# Checks sensors.json on every pull request so a bad entry can't break the site.
+name: Validate registry
+
+on:
+  pull_request:
+    paths: ["sensors.json", "img/**", "tools/**"]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/validate.mjs sensors.json
